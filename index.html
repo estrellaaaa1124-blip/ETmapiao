@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ET码票工具</title>
+  <style>
+    :root {
+      --orange: #f28b16;
+      --orange-deep: #d65b08;
+      --cream: #fff9dd;
+      --paper: #fffdf8;
+      --ink: #422a22;
+      --muted: #92776b;
+      --line: #ebd9c3;
+      --shadow: 0 16px 40px rgba(126, 65, 18, .14);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-width: 0;
+      color: var(--ink);
+      font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+      background: #e9bd55;
+      background-image:
+        radial-gradient(circle at 20% 10%, rgba(255,255,255,.85) 0 3px, transparent 4px),
+        radial-gradient(circle at 85% 20%, rgba(255,255,255,.65) 0 2px, transparent 3px),
+        linear-gradient(135deg, #f5d983 0%, #e8c258 48%, #dca848 100%);
+      background-size: 96px 96px, 120px 120px, auto;
+    }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    .shell { position: relative; width: min(1480px, calc(100vw - 54px)); margin: 0 auto; padding: 24px 0 34px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; margin: 0 250px 16px 0; color: #713711; }
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 900; letter-spacing: .08em; font-size: 23px; }
+    .brand-mark { width: 42px; height: 42px; border-radius: 50% 50% 45% 45%; display: grid; place-items: center; overflow: hidden; background: #fff5bd; border: 2px solid rgba(116,62,19,.18); font-size: 24px; box-shadow: 0 6px 0 rgba(142,69,16,.1); }
+    .brand-mark img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 16%; }
+    .brand small { display:block; color: #8a561d; font-size: 11px; letter-spacing: .18em; margin-top: 3px; }
+    .live-pill { display:flex; align-items:center; gap:8px; padding: 8px 14px 8px 8px; background: rgba(255,250,235,.75); border: 1px solid rgba(126,65,18,.18); border-radius: 999px; font-size: 14px; font-weight: 700; }
+    .avatar-chip { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; border: 2px solid #fff7d0; }
+    .dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: #29b26b; box-shadow: 0 0 0 4px rgba(41,178,107,.15); }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 0 250px 16px 0; }
+    .stat { min-height: 100px; padding: 18px 22px; background: rgba(255,253,248,.96); border: 1px solid rgba(126,65,18,.14); border-radius: 18px; box-shadow: 0 10px 26px rgba(117,72,16,.1); }
+    .stat:nth-child(1), .stat:nth-child(2), .stat:nth-child(3) { border-top: 1px solid rgba(126,65,18,.14); }
+    .stat-label { font-size: 15px; font-weight: 800; color: #67483c; }
+    .stat-value { margin-top: 6px; color: #231d19; font-size: 34px; line-height: 1; font-weight: 950; letter-spacing: -.04em; }
+    .stat-value .unit { color:#92776b; font-size:13px; font-weight:700; letter-spacing:0; }
+    .stat-sub { margin-top: 7px; color: var(--muted); font-size: 12px; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 16px; align-items: start; }
+    .panel { background: rgba(255,253,248,.94); border: 1px solid rgba(126,65,18,.16); border-radius: 19px; box-shadow: var(--shadow); }
+    .gifts { padding: 20px 18px 18px; }
+    .panel-head { display: flex; align-items: end; justify-content: space-between; gap: 18px; margin-bottom: 13px; }
+    h1, h2, p { margin: 0; }
+    h2 { font-size: 23px; }
+    .hint { margin-top: 5px; color: var(--muted); font-size: 13px; }
+    .tools { display: flex; gap: 9px; align-items: center; }
+    .search { width: 160px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 11px; outline: none; background: #fffefb; color: var(--ink); }
+    .search:focus, .quick-input:focus { border-color: var(--orange); box-shadow: 0 0 0 3px rgba(244,134,33,.15); }
+    .only { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 12px; white-space: nowrap; }
+    .gift-grid { display: grid; grid-template-columns: repeat(5, minmax(118px, 1fr)); gap: 10px; }
+    .gift { position: relative; min-height: 148px; padding: 10px 8px 8px; text-align: center; color: var(--ink); background: linear-gradient(180deg, #fffdf8, #fff6e5); border: 1px solid var(--line); border-radius: 13px; transition: .18s ease; }
+    .gift:hover { transform: translateY(-2px); border-color: #eab05f; box-shadow: 0 8px 18px rgba(181,101,24,.12); }
+    .gift.selected { border: 2px solid var(--orange); background: #fff2cf; box-shadow: 0 8px 20px rgba(238,119,21,.18); }
+    .gift.selected::after { content: "✓"; position: absolute; right: 6px; top: 5px; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; background: var(--orange); color: white; font-weight: 900; font-size: 12px; }
+    .gift-art { height: 58px; display: grid; place-items: center; font-size: 43px; filter: drop-shadow(0 5px 2px rgba(100,50,10,.13)); }
+    .gift-art img { width: 64px; height: 58px; object-fit: contain; display: block; }
+    .gift-name { font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .gift-price { margin-top: 5px; font-size: 12px; font-weight: 800; }
+    .gift-note { margin-top: 3px; color: var(--muted); font-size: 11px; }
+    .quick { padding: 20px 18px 18px; }
+    .quick h2 { margin-bottom: 15px; }
+    label { display: block; margin: 11px 0 6px; font-size: 13px; color: var(--muted); font-weight: 700; }
+    .quick-input { width: 100%; height: 42px; padding: 0 13px; border: 1px solid var(--line); border-radius: 11px; outline: none; background: #fffefb; color: var(--ink); }
+    .quick-input.name { margin-bottom: 6px; }
+    .entry-label { display:block; margin-top: 13px; color: var(--muted); font-size: 13px; font-weight: 700; }
+    .entry-list { margin-top: 15px; padding-top: 13px; border-top: 1px solid var(--line); }
+    .entry-title { display:flex; justify-content:space-between; color:var(--muted); font-size:12px; font-weight:800; }
+    .entry { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 0; border-bottom:1px dashed #ead8c6; font-size:12px; }
+    .entry b { color:#6f3a1b; }
+    .delete-entry { border:0; padding:2px 7px; border-radius:999px; background:#f6e5d5; color:#a05239; font-size:11px; }
+    .shortcuts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-top: 9px; }
+    .shortcut { padding: 9px 2px; border: 1px solid var(--line); border-radius: 9px; background: #fffdf8; color: var(--ink); font-size: 12px; font-weight: 800; }
+    .shortcut:hover { background: #fff0d0; border-color: #e4ad5b; }
+    .primary { width: 100%; margin-top: 15px; padding: 12px; border: 0; border-radius: 10px; background: linear-gradient(180deg, #a84c16, #7d2e0b); color: #fff8ea; font-weight: 900; box-shadow: 0 5px 0 #5c2109; }
+    .primary:active { transform: translateY(3px); box-shadow: 0 2px 0 #5c2109; }
+    .secondary { width: 100%; margin-top: 10px; padding: 11px; border: 1px solid var(--line); border-radius: 10px; background: #fffdf8; color: var(--ink); font-weight: 800; }
+    .save-box { width: 100%; margin-top: 10px; padding: 10px; border: 1px solid #e6c98f; border-radius: 10px; background: #fff4cf; color: #86501d; font-weight: 900; }
+    .save-box:hover { background: #ffeab0; }
+    .standee { position:relative; margin-top: 15px; min-height: 300px; display: grid; place-items: end center; text-align: center; overflow: hidden; border: 1px solid #e0ad40; border-radius: 14px; background: radial-gradient(circle at 30% 20%, #53436e 0 2px, transparent 3px), radial-gradient(circle at 80% 40%, #ffe26d 0 2px, transparent 3px), linear-gradient(145deg, #191425, #34234a); background-size: 80px 80px, 100px 100px, auto; }
+    .standee-figure { width: 100%; height: 270px; object-fit: contain; object-position: center bottom; display:block; mix-blend-mode: screen; filter: saturate(1.05) contrast(1.05); }
+    .standee-copy { position:absolute; left:12px; right:12px; bottom:10px; padding:6px 10px; border-radius:999px; color: #fff7c6; font-size: 12px; line-height: 1.4; background: rgba(24,15,34,.72); }
+    .standee-copy strong { margin-right: 7px; font-size: 15px; color: #ffe17a; }
+    .top-standee { position:absolute; right: -3px; top: -24px; width: 250px; height: 250px; overflow:visible; display:flex; align-items:flex-end; justify-content:center; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+    .top-standee img { width: 100%; height: 100%; object-fit: contain; object-position: center bottom; filter: saturate(1.05) contrast(1.05) drop-shadow(0 10px 9px rgba(112,74,13,.18)); }
+    .toast { position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 20px); padding: 12px 19px; border-radius: 999px; color: #fff; background: #3a241d; box-shadow: 0 10px 25px rgba(0,0,0,.2); opacity: 0; pointer-events: none; transition: .25s; font-weight: 800; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    @media (max-width: 1180px) { .shell { width: calc(100vw - 32px); } .gift-grid { grid-template-columns: repeat(5, minmax(110px, 1fr)); } }
+    @media (max-width: 900px) { body { background: #e9bd55; } .shell { width: calc(100vw - 22px); padding-top: 14px; } .topbar { margin-right: 0; align-items: flex-start; } .brand { font-size: 19px; } .stats { grid-template-columns: 1fr; margin-right: 0; } .stat { min-height: 84px; } .stat-value { font-size: 30px; } .layout { grid-template-columns: 1fr; } .gift-grid { grid-template-columns: repeat(3, 1fr); } .panel-head { align-items: flex-start; flex-direction: column; } .tools { width: 100%; } .search { flex: 1; width: auto; } .space-deco, .top-standee { display:none; } }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark"><img src="assets/et-avatar.jpg" alt="ET头像" /></span><span>ET码票工具<small>ET · 宇宙好运补给站</small></span></div>
+    </header>
+    <div class="top-standee" aria-label="ET人物形象"><img src="assets/et-cutout.png" alt="ET人物形象" /></div>
+    <div class="space-deco" aria-hidden="true">✦　🛸　✧</div>
+
+    <section class="stats" aria-label="直播数据">
+      <div class="stat"><div class="stat-label">累计</div><div class="stat-value" id="total">0.0 <span class="unit">分</span></div><div class="stat-sub">1000 💎 = 1.0 分</div></div>
+      <div class="stat"><div class="stat-label">我们需要 <button id="editGoal" style="border:0;background:none;color:#b27b52;font-size:12px;padding:0">修改</button></div><div class="stat-value" id="goal">1000.0 <span class="unit">分</span></div><div class="stat-sub">目标分数 · 1000 💎 = 1.0 分</div></div>
+      <div class="stat"><div class="stat-label">我们还差</div><div class="stat-value" id="remain">1000.0 <span class="unit">分</span></div><div class="stat-sub">我们需要 − 累计</div></div>
+    </section>
+
+    <section class="layout">
+      <div class="panel gifts">
+        <div class="panel-head">
+          <div><h2>选择礼物</h2><p class="hint">点击礼物，选择数量后加入送礼记录</p></div>
+          <div class="tools"><input class="search" id="search" placeholder="搜索礼物" aria-label="搜索礼物" /></div>
+        </div>
+        <div class="gift-grid" id="giftGrid"></div>
+        <div class="entry-list gift-entries"><div class="entry-title"><span>礼物记录</span><span id="entryCount">0 笔</span></div><div id="entries"><div class="entry"><span>还没有送礼记录</span><span>—</span></div></div></div>
+      </div>
+
+      <aside class="panel quick">
+        <h2>快速加入</h2>
+        <label for="amount">数量</label><input id="amount" class="quick-input" value="1" inputmode="numeric" />
+        <label class="entry-label" for="sender">送礼用户</label><input id="sender" class="quick-input name" placeholder="请输入用户名称" value="" />
+        <button class="primary" id="send">确认送入</button>
+        <button class="secondary" id="reset">重置本轮</button>
+        <button class="save-box" id="save">保存</button>
+      </aside>
+    </section>
+  </main>
+  <div class="toast" id="toast"></div>
+  <script>
+    const gifts = [
+      ['嘉年华','30000','assets/gift-carnival.png'], ['抖音飞艇','20000','assets/gift-airship.png'], ['抖音1号','10001','assets/gift-1.png'], ['豪华游轮','6000','assets/gift-cruise.png'], ['私人飞机','3000','assets/gift-plane.png'], ['单车恋人','1899','assets/gift-love.png'], ['跑车','1200','assets/gift-sportscar.png'], ['PK宝箱','600','assets/gift-pk.png'], ['热气球','520','assets/gift-balloon.png'], ['比心兔兔','299','assets/gift-bunny.png']
+    ].map((g,i) => ({name:g[0], price:g[1], image:g[2], common:i<8, count:0}));
+    const grid = document.querySelector('#giftGrid'); const storageKey = 'et-ma-piao-round-v1'; let selected = gifts[0]; let total = 0.0; let goal = 1000; let entries = [];
+    try { const saved=JSON.parse(localStorage.getItem(storageKey)||'null'); if(saved){ total=Number(saved.total)||0; goal=Number(saved.goal)||1000; entries=Array.isArray(saved.entries)?saved.entries:[]; gifts.forEach(g=>{g.count=Number(saved.counts?.[g.name])||0;}); } } catch(e) {}
+    function updateStats() { document.querySelector('#total').innerHTML=total.toFixed(1)+' <span class="unit">分</span>'; document.querySelector('#goal').innerHTML=goal.toFixed(1)+' <span class="unit">分</span>'; document.querySelector('#remain').innerHTML=Math.max(0, goal-total).toFixed(1)+' <span class="unit">分</span>'; }
+    function renderEntries() { document.querySelector('#entryCount').textContent=entries.length+' 笔'; document.querySelector('#entries').innerHTML=entries.length ? entries.slice().reverse().map((e,ri)=>{ const index=entries.length-1-ri; return '<div class="entry"><span><b>'+e.sender+'</b> · '+e.gift+' × '+e.amount+' · +'+e.score.toFixed(1)+' 分</span><button class="delete-entry" data-index="'+index+'">删除</button></div>'; }).join('') : '<div class="entry"><span>还没有送礼记录</span><span>—</span></div>'; document.querySelectorAll('.delete-entry').forEach(b=>b.addEventListener('click',deleteEntry)); }
+    function render() {
+      const q = document.querySelector('#search').value.trim();
+      grid.innerHTML = gifts.filter(g => !q || g.name.includes(q)).map(g => `<button class="gift ${g===selected?'selected':''}" data-name="${g.name}"><div class="gift-art"><img src="${g.image}" alt="${g.name}" /></div><div class="gift-name">${g.name}</div><div class="gift-price">${g.price} 💎</div><div class="gift-note">累计 ${g.count} 个</div></button>`).join('');
+      grid.querySelectorAll('.gift').forEach(el => el.addEventListener('click', () => { selected = gifts.find(g => g.name === el.dataset.name); document.querySelector('#amount').value='1'; render(); toast('已选择「'+selected.name+'」'); }));
+    }
+    function toast(text) { const el=document.querySelector('#toast'); el.textContent=text; el.classList.add('show'); clearTimeout(window.t); window.t=setTimeout(()=>el.classList.remove('show'),1800); }
+    document.querySelector('#search').addEventListener('input', render);
+    document.querySelector('#editGoal').addEventListener('click', () => { const next=Number(prompt('请输入新的小目标分数', goal)); if (Number.isFinite(next) && next>0) { goal=next; updateStats(); toast('小目标已修改为 '+goal.toFixed(1)+' 分'); } });
+    document.querySelector('#send').addEventListener('click', () => { const n=Math.max(1, Number(document.querySelector('#amount').value)||1); const sender=document.querySelector('#sender').value.trim() || '匿名用户'; const score=n * Number(selected.price) / 1000; total += score; selected.count += n; entries.push({sender, gift:selected.name, amount:n, score}); updateStats(); render(); renderEntries(); toast('已加入：'+sender+' · '+selected.name+' × '+n); });
+    function deleteEntry(e) { const index=Number(e.currentTarget.dataset.index); const item=entries[index]; total -= item.score; const gift=gifts.find(g=>g.name===item.gift); if (gift) gift.count=Math.max(0,gift.count-item.amount); entries.splice(index,1); updateStats(); render(); renderEntries(); toast('已删除这条记录'); }
+    document.querySelector('#reset').addEventListener('click', () => { total=0.0; entries=[]; gifts.forEach(g=>g.count=0); localStorage.removeItem(storageKey); document.querySelector('#amount').value='1'; document.querySelector('#sender').value=''; updateStats(); render(); renderEntries(); toast('本轮数据已重置'); });
+    document.querySelector('#save').addEventListener('click', () => { const counts={}; gifts.forEach(g=>counts[g.name]=g.count); localStorage.setItem(storageKey, JSON.stringify({total,goal,entries,counts})); toast('礼物记录已保存'); });
+    updateStats(); renderEntries();
+    render();
+  </script>
+</body>
+</html>
